@@ -36,10 +36,28 @@ scp vision_tracker/config.py vision_tracker/tracker.py root@10.243.30.1:/maixapp
 ## 架构
 
 ```
-config.py          ← 所有可调参数（TrackerConfig 类）
-tracker.py         ← VisionTracker 核心类（视觉流水线）
-main.py            ← 入口（循环调用 tracker.process() + display.show()）
-__init__.py        ← 导出 VisionTracker, TrackerConfig
+config.py            ← 所有可调参数（TrackerConfig 类）
+tracker.py           ← VisionTracker 核心类（视觉流水线）
+gimbal_tracker.py    ← GimbalTracker（PID + 云台控制）
+drivers/
+  serial_bus.py      ← 串口总线单例（TX-only）
+  stepper.py         ← ZDT_X42S 步进电机驱动
+gimbal/
+  types.py           ← 硬件参数与枚举
+  axis.py            ← GimbalAxis 单轴角度控制
+  gimbal.py          ← Gimbal 双轴协调器
+main.py              ← 入口（detect 模式 / track 模式）
+__init__.py          ← 导出所有核心类
+```
+
+## 运行模式
+
+```bash
+# 纯视觉检测（无需云台）
+python vision_tracker/main.py detect
+
+# 视觉追踪 + 云台锁定
+python vision_tracker/main.py track
 ```
 
 ## 核心流水线（tracker.py）

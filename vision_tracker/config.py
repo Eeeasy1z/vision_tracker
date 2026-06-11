@@ -38,6 +38,37 @@ class TrackerConfig:
                                    # A4 纸制作标准、圆心在正中央时无需开启
     CIRCLE_NUM_POINTS: int = 50    # 第三圆路径采样点数，越大越平滑（用于循迹）
 
+    # ==================== 云台 PID 控制参数 ====================
+    # 像素→角度换算系数（度/像素）
+    #   根据相机 FOV 和分辨率估算：FOV_horiz / image_width
+    #   例如 448px、水平 FOV≈60° 时：60/448 ≈ 0.134
+    PIX2DEG_SCALE: float = 0.134
+
+    # PID 增益（Yaw 轴 — 水平）
+    PID_KP_YAW: float = 0.8
+    PID_KI_YAW: float = 0.001
+    PID_KD_YAW: float = 0.05
+    PID_IMAX_YAW: float = 0.0       # 积分限幅，0=不限幅
+
+    # PID 增益（Pitch 轴 — 垂直）
+    PID_KP_PITCH: float = 0.8
+    PID_KI_PITCH: float = 0.001
+    PID_KD_PITCH: float = 0.05
+    PID_IMAX_PITCH: float = 0.0     # 积分限幅，0=不限幅
+
+    # ==================== 云台机械参数 ====================
+    GIMBAL_SPEED_RPM: int = 300     # 云台运动速度 (RPM)
+    GIMBAL_ACCEL: int = 10          # 云台加速度档位 (0-255)
+    GIMBAL_HOME_TIMEOUT_MS: int = 8000  # 归零超时（毫秒）
+
+    # Yaw 轴电机地址
+    GIMBAL_YAW_ADDR: int = 1
+    # Pitch 轴电机地址
+    GIMBAL_PITCH_ADDR: int = 2
+
+    # ==================== 追踪控制 ====================
+    TRACK_DEAD_ZONE: int = 3        # 误差死区（像素），小于此值不调节
+
     # ==================== 显示控制 ====================
     DRAW_ERR_LINE: bool = True     # 绘制圆心→画面中心的误差连线（~1ms）
     DRAW_ERR_MSG: bool = False     # 绘制误差数值+FPS（~7ms，较耗时）
