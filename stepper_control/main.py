@@ -1,39 +1,33 @@
 """
-ZDT_X42S 步进电机控制 — MaixCAM 入口
-======================================
+二维云台控制 — MaixCAM 入口
+============================
 
 在 MaixVision IDE 中打开此文件运行。
 支持 MaixCAM / MaixCAM2 / MaixCAM-Pro。
 
 硬件连接:
-    MaixCAM         步进电机 TTL 串口
-    TX (GPIO1)  ─── RX
-    RX (GPIO2)  ─── TX
-    GND         ─── GND
-    （电机需独立 12-24V 供电）
+    MaixCAM Pro              步进电机 Yaw(ID=1)    步进电机 Pitch(ID=2)
+    A16(TX)  ─────────────── RX ────────────────── RX
+    A17(RX)  ─────────────── TX ────────────────── TX
+    GND      ─────────────── GND ───────────────── GND
+    （电机需独立 12-24V 供电，两电机并联在同一总线上）
 
-首次使用:
-    修改 ADDR 以匹配你的电机地址（默认 1）。
-    如需更换 UART 引脚，修改下方 pin_function。
+云台结构:
+    Yaw 轴:  电机 ID=1, 减速比 10:1
+    Pitch 轴: 电机 ID=2, 减速比 5:1
+    运动控制采用多机同步方式，两轴同时启动。
 """
 
 from maix import app, uart, pinmap, time, err, sys
 
 from zdt_stepper import (
-    StepperMotor, StepperProtocol,
-    Direction, RunMode, HomeMode, SysParam,
+    StepperProtocol,
     StepperTimeoutError, StepperNakError,
 )
+from gimbal import Gimbal, GimbalConfig
 
 
-# ── 配置 ──────────────────────────────────────
-ADDR = 1          # 电机地址 (默认 1)
-BAUDRATE = 115200 # 波特率
-TIMEOUT_S = 0.5   # 响应超时秒数
-
-
-# ── UART 引脚初始化 ──────────────────────────
-# 参考 MaixPy 官方示例: examples/peripheral/uart/comm_uart.py
+# ── UART 引脚初始化（与 MaixPy 官方示例一致） ──
 device_id = sys.device_id()
 if device_id == "maixcam2":
     pin_function = {
@@ -57,113 +51,105 @@ for pin, func in pin_function.items():
 
 def create_uart():
     """创建 UART 设备"""
-    print(f"[init] UART: {device}, baud={BAUDRATE}")
-    uart_dev = uart.UART(device, BAUDRATE)
+    print(f"[init] UART: {device}, baud=115200")
+    uart_dev = uart.UART(device, 115200)
     return uart_dev
 
 
-# ── 演示功能 ──────────────────────────────────
+def demo_gimbal_basic(gimbal: Gimbal):
+    """云台基础功能演示——多机同步运动"""
+    print("\n=== 云台演示 ===")
 
-def demo_read_params(motor: StepperMotor):
-    """读取系统参数"""
-    print("\n=== 系统参数 ===")
-    try:
-        fw = motor.read_firmware_hw_version()
-        print(f"  固件版本: {fw.get('fw_version_str', '?')}")
-        print(f"  硬件系列: {fw.get('hw_series', '?')}  "
-              f"型号: {fw.get('hw_type_str', '?')}")
+    # 使能两轴
+    print("  使能电机...")
+    gimbal.enable(True)
+    time.sleep_ms(500)
 
-        v = motor.bus_voltage
-        print(f"  总线电压: {v:.2f} V")
+    # 读取初始角度
+    yaw0, pitch0 = gimbal.read_angles()
+    print(f"  初始角度: Yaw={yaw0:.1f}°, Pitch={pitch0:.1f}°")
 
-        home_st = motor.home_status
-        print(f"  编码器就绪: {home_st.get('encoder_ready', '?')}  "
-              f"校准状态: {home_st.get('calibrated', '?')}")
+    # move_to: 云台转到 45°, 20°（两轴同步启动）
+    print("  move_to(yaw=45, pitch=20)...")
+    gimbal.move_to(yaw=45, pitch=20, wait=True)
+    yaw1, pitch1 = gimbal.read_angles()
+    print(f"  到达角度: Yaw={yaw1:.1f}°, Pitch={pitch1:.1f}°")
 
-        flags = motor.status_flags
-        print(f"  使能状态: {flags.get('enabled', '?')}  "
-              f"到位状态: {flags.get('position_reached', '?')}")
+    time.sleep_ms(1000)
 
-    except StepperTimeoutError as e:
-        print(f"  [超时] {e}")
-        print("  请检查: 接线(TX↔RX交叉)、电机上电、波特率、地址")
-    except Exception as e:
-        print(f"  [错误] {e}")
+    # move_by: 相对运动，Yaw 增加 30°（单轴运动）
+    print("  move_by(yaw=30)...")
+    gimbal.move_by(yaw=30, wait=True)
+    yaw2, _ = gimbal.read_angles()
+    print(f"  Yaw 到达: {yaw2:.1f}°")
 
+    time.sleep_ms(1000)
 
-def demo_basic_motion(motor: StepperMotor):
-    """基础运动演示: 使能 → 正转1圈 → 反转1圈"""
-    print("\n=== 基础运动 ===")
+    # move_to: 回到原点（两轴同步）
+    print("  move_to(yaw=0, pitch=0)...")
+    gimbal.move_to(yaw=0, pitch=0, wait=True)
+    yaw3, pitch3 = gimbal.read_angles()
+    print(f"  回到原点: Yaw={yaw3:.1f}°, Pitch={pitch3:.1f}°")
 
-    # 使能
-    print("  使能电机 (锁轴)...")
-    motor.enable(True)
-    time.sleep_ms(200)
+    time.sleep_ms(500)
 
-    # 正转 1 圈
-    print("  正转 1 圈 (CW, 500RPM, 加速度5)...")
-    motor.pos_control(Direction.CW, 500, 5, 3200, RunMode.RELATIVE_TO_CURRENT)
-    time.sleep_ms(200)
-
-    try:
-        pos = motor.position
-        print(f"  当前位置: {pos:.2f}°")
-    except Exception as e:
-        print(f"  读取位置失败: {e}")
-
-    time.sleep_ms(2000)
-
-    # 反转 1 圈
-    print("  反转 1 圈 (CCW, 500RPM, 加速度5)...")
-    motor.pos_control(Direction.CCW, 500, 5, 3200, RunMode.RELATIVE_TO_CURRENT)
-    time.sleep_ms(200)
-
-    try:
-        pos = motor.position
-        print(f"  当前位置: {pos:.2f}°")
-    except Exception as e:
-        print(f"  读取位置失败: {e}")
-
-    time.sleep_ms(2000)
+    # 读取状态
+    status = gimbal.read_status()
+    print(f"  状态: {status}")
 
 
-def demo_status_polling(motor: StepperMotor):
-    """状态轮询"""
-    print("\n=== 状态轮询 (3秒) ===")
-    for i in range(6):
-        try:
-            pos = motor.position
-            vel = motor.velocity
-            flags = motor.status_flags
-            print(
-                f"  [{i}] pos={pos:7.2f}°  "
-                f"vel={vel:6.1f}RPM  "
-                f"en={flags.get('enabled', ''):1}  "
-                f"ok={flags.get('position_reached', ''):1}"
-            )
-        except Exception as e:
-            print(f"  [{i}] error: {e}")
-        time.sleep_ms(500)
+def demo_gimbal_sweep(gimbal: Gimbal):
+    """云台扫描演示——连续多点运动"""
+    print("\n=== 扫描演示 ===")
 
+    points = [
+        (0, 0),
+        (90, 30),
+        (90, -30),
+        (0, 0),
+        (-90, 30),
+        (-90, -30),
+        (0, 0),
+    ]
 
-# ── 主入口 ────────────────────────────────────
+    for i, (y, p) in enumerate(points):
+        print(f"  点 {i+1}: Yaw={y}°, Pitch={p}°")
+        gimbal.move_to(yaw=y, pitch=p, wait=True)
+        time.sleep_ms(300)
+
+    print("  扫描完成")
+
 
 def main():
     print("=" * 45)
-    print("  ZDT_X42S 步进电机控制")
+    print("  二维云台控制")
     print(f"  设备: {device_id}")
-    print(f"  UART: {device} ({BAUDRATE})")
-    print(f"  地址: {ADDR}")
+    print(f"  UART: {device} (115200)")
+    print(f"  Yaw:  ID=1, 减速比=10")
+    print(f"  Pitch: ID=2, 减速比=5")
     print("=" * 45)
 
     uart_dev = create_uart()
-    proto = StepperProtocol(uart_dev, timeout_s=TIMEOUT_S)
-    motor = StepperMotor(proto, addr=ADDR)
+    proto = StepperProtocol(uart_dev, timeout_s=0.5)
+
+    config = GimbalConfig(
+        yaw_addr=1,
+        pitch_addr=2,
+        yaw_ratio=10.0,
+        pitch_ratio=5.0,
+        default_velocity=500,
+        default_acceleration=10,
+        yaw_min=-180,
+        yaw_max=180,
+        pitch_min=-90,
+        pitch_max=90,
+    )
+    gimbal = Gimbal(proto, config)
 
     try:
-        demo_read_params(motor)
-        demo_basic_motion(motor)
-        demo_status_polling(motor)
+        demo_gimbal_basic(gimbal)
+        time.sleep_ms(500)
+        demo_gimbal_sweep(gimbal)
         print("\n=== 演示完成 ===")
 
     except StepperTimeoutError as e:
@@ -171,8 +157,7 @@ def main():
         print("  请检查:")
         print("  1. 接线是否正确 (TX↔RX 交叉)")
         print("  2. 电机是否已上电")
-        print("  3. 波特率是否匹配 (默认 115200)")
-        print("  4. 电机地址是否正确")
+        print("  3. 两电机地址是否分别为 1 和 2")
     except StepperNakError as e:
         print(f"\n[main] 电机返回错误: {e}")
     except KeyboardInterrupt:
@@ -183,7 +168,7 @@ def main():
         traceback.print_exc()
     finally:
         try:
-            motor.enable(False)
+            gimbal.idle()
             print("[main] 去使能电机")
         except Exception:
             pass
