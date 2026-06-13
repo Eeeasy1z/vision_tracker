@@ -10,7 +10,7 @@ err 来自 VisionTracker.process() 返回的像素误差 [dx, dy]。
 速度通过 Gimbal.set_speed() 以多机同步方式下发。
 """
 
-from .config import ServoConfig
+from config import ServoConfig
 
 
 class VisualServo:

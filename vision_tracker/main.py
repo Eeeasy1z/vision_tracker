@@ -35,7 +35,8 @@ from maix import display, app, uart, pinmap, time, err, sys as maix_sys
 
 from tracker import VisionTracker
 from config import TrackerConfig
-from servoing import VisualServo, ServoConfig
+from servoing import VisualServo
+from config import ServoConfig
 from zdt_stepper import StepperProtocol, StepperTimeoutError, StepperNakError
 from gimbal import Gimbal, GimbalConfig
 
