@@ -327,7 +327,7 @@ class TestMotionCommands(unittest.TestCase):
         _, motor, mock = make_proto()
         mock.set_next_response(_ack(1, 0xFF))
         motor.sync_motion()
-        self.assertEqual(mock.sent_hex, "01 FF 66 6B")
+        self.assertEqual(mock.sent_hex, "00 FF 66 6B")
 
 
 class TestOriginCommands(unittest.TestCase):

@@ -25,7 +25,7 @@ from zdt_stepper import (
     StepperProtocol, StepperMotor,
     Direction, RunMode, HomeMode, SysParam,
     StepperTimeoutError, StepperNakError,
-    PULSES_PER_REV,
+    PULSES_PER_REV, ADDR_BROADCAST,
 )
 
 from .config import GimbalConfig
@@ -218,10 +218,9 @@ class Gimbal:
 
         # 触发同步启动（至少有一个轴动了才触发）
         if (do_yaw and yaw_pulses > 0) or (do_pitch and pitch_pulses > 0):
-            # 用 Yaw 电机的对象发广播同步命令
-            yaw_addr = self._cfg.yaw_addr
-            yaw_motor = StepperMotor(self._proto, addr=yaw_addr)
-            yaw_motor.sync_motion()
+            # 用广播地址触发多机同步
+            broadcast_motor = StepperMotor(self._proto, addr=ADDR_BROADCAST)
+            broadcast_motor.sync_motion()
 
         if wait:
             self._wait_until_idle()

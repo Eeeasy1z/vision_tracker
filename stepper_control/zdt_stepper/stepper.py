@@ -206,9 +206,14 @@ class StepperMotor:
     def sync_motion(self) -> bytes:
         """5.3.16 触发多机同步运动 (FF 66)
 
-        建议使用广播地址 0 发送，使所有缓存了命令的电机同步开始运动。
+        必须用广播地址 0x00 发送，使所有缓存了命令的电机同步开始运动。
         """
-        return self._protocol.send_and_wait(self._addr, 0xFF, b"\x66")
+        # 临时切换到广播地址发送
+        orig_addr = self._addr
+        self._addr = ADDR_BROADCAST
+        result = self._protocol.send_and_wait(self._addr, 0xFF, b"\x66")
+        self._addr = orig_addr
+        return result
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # 5.4  原点回零命令

@@ -172,7 +172,8 @@ class TestSyncMotion(unittest.TestCase):
         all_bytes = b"".join(uart.writes)
         self.assertIn(bytes([0x01, 0xFD]), all_bytes)
         self.assertIn(bytes([0x02, 0xFD]), all_bytes)
-        self.assertIn(bytes([0x01, 0xFF, 0x66, 0x6B]), all_bytes)
+        self.assertIn(bytes([0x00, 0xFF, 0x66, 0x6B]), all_bytes)
+        # 地址0=广播，地址1电机回复，所以测试中既有addr1又有addr0的命令
 
     def test_single_axis(self):
         """单轴: 1个 pos_control + sync_motion(FF)"""
@@ -226,8 +227,9 @@ class TestCommandBytes(unittest.TestCase):
         g, uart, _ = _make_gimbal(0, 0)
         uart.prep_acks([(1, 0xFD), (1, 0xFF)])
         g.move_to(yaw=36, wait=False)
-        self.assertIn(bytes([0x01, 0xFF, 0x66, 0x6B]),
-                      b"".join(uart.writes))
+        self.assertIn(bytes([0x00, 0xFF, 0x66, 0x6B]),
+                      b"".join(uart.writes),
+                      "sync_motion 必须用广播地址 0x00")
 
 
 # ── 配置 ──────────────────────────────────────────────────────────
