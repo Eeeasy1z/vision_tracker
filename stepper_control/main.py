@@ -177,11 +177,6 @@ def main():
         except Exception:
             pass
         print("[main] 退出")
-            gimbal.idle()
-            print("[main] 去使能电机")
-        except Exception:
-            pass
-        print("[main] 退出")
 
 
 if __name__ == "__main__":
