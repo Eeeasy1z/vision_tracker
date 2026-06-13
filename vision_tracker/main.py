@@ -59,16 +59,8 @@ GIMBAL_CFG = GimbalConfig(
     pitch_min=-360, pitch_max=360,
 )
 
-# P 控制器（运行时可按需修改）
-SERVO_CFG = ServoConfig(
-    kp_yaw=5.0,
-    kp_pitch=5.0,
-    max_speed=200,
-    dead_zone_px=5,
-    invert_yaw=False,
-    invert_pitch=False,
-    enable=True,          # 设为 False 可关闭云台，仅看视觉
-)
+# P 控制器（运行时可按需修改——修改 servoing/config.py 即可）
+SERVO_CFG = ServoConfig()
 
 
 def main():
