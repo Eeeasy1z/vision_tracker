@@ -56,73 +56,80 @@ def create_uart():
     return uart_dev
 
 
-def demo_gimbal_basic(gimbal: Gimbal):
-    """云台基础功能演示——多机同步运动"""
-    print("\n=== 云台演示 ===")
+def demo_speed_test(gimbal: Gimbal):
+    """速度模式测试——验证 set_speed 能否正常控制两轴
 
-    # 使能两轴
-    print("  使能电机...")
+    流程（全程请观察电机运动是否与描述一致）:
+      1. 两轴同时 CW 慢速
+      2. 两轴同时加速
+      3. 两轴同时反转
+      4. 单轴运动（另一轴停止）
+      5. 停止
+    """
+    print("\n" + "=" * 50)
+    print("  速度模式测试")
+    print("  请全程观察电机运动是否与描述一致")
+    print("=" * 50)
+
+    # ── 0. 使能 ──
+    print("\n[step 0] 使能两轴...")
     gimbal.enable(True)
     time.sleep_ms(500)
 
-    # 读取初始角度
-    yaw0, pitch0 = gimbal.read_angles()
-    print(f"  初始角度: Yaw={yaw0:.1f}°, Pitch={pitch0:.1f}°")
+    # ── 1. 两轴同时 CW 慢速 ──
+    print("\n[step 1] 两轴同时 CW 慢速 (Yaw=200, Pitch=100)...")
+    print("  预期: 两轴同时顺时针转动，Yaw 比 Pitch 快")
+    gimbal.set_speed(yaw_velocity=200, pitch_velocity=100)
+    time.sleep_ms(3000)  # 转 3 秒
 
-    # move_to: 云台转到 45°, 20°（两轴同步启动）
-    print("  move_to(yaw=45, pitch=20)...")
-    gimbal.move_to(yaw=45, pitch=20, wait=True)
-    yaw1, pitch1 = gimbal.read_angles()
-    print(f"  到达角度: Yaw={yaw1:.1f}°, Pitch={pitch1:.1f}°")
+    # ── 2. 两轴同时加速 ──
+    print("\n[step 2] 两轴同时加速 (Yaw=800, Pitch=400)...")
+    print("  预期: 两轴同时提速")
+    gimbal.set_speed(yaw_velocity=800, pitch_velocity=400)
+    time.sleep_ms(2000)
 
-    time.sleep_ms(1000)
+    # ── 3. 两轴同时反转 ──
+    print("\n[step 3] 两轴同时反转 (Yaw=-500, Pitch=-200)...")
+    print("  预期: 两轴同时反向转动")
+    gimbal.set_speed(yaw_velocity=-500, pitch_velocity=-200)
+    time.sleep_ms(3000)
 
-    # move_by: 相对运动，Yaw 增加 30°（单轴运动）
-    print("  move_by(yaw=30)...")
-    gimbal.move_by(yaw=30, wait=True)
-    yaw2, _ = gimbal.read_angles()
-    print(f"  Yaw 到达: {yaw2:.1f}°")
+    # ── 4. 一轴停一轴转 ──
+    print("\n[step 4] Yaw 停止，Pitch 继续 CW 慢速...")
+    print("  预期: Yaw 停，Pitch 独自正转")
+    gimbal.set_speed(yaw_velocity=0, pitch_velocity=200)
+    time.sleep_ms(2000)
 
-    time.sleep_ms(1000)
+    # ── 5. 单轴运动 ──
+    print("\n[step 5] 仅 Yaw 快速 CW (Pitch=0)...")
+    print("  预期: 仅 Yaw 快速正转")
+    gimbal.set_speed(yaw_velocity=600, pitch_velocity=0)
+    time.sleep_ms(2000)
 
-    # move_to: 回到原点（两轴同步）
-    print("  move_to(yaw=0, pitch=0)...")
-    gimbal.move_to(yaw=0, pitch=0, wait=True)
-    yaw3, pitch3 = gimbal.read_angles()
-    print(f"  回到原点: Yaw={yaw3:.1f}°, Pitch={pitch3:.1f}°")
-
+    # ── 6. 全部停止 ──
+    print("\n[step 6] 全部停止...")
+    print("  预期: 两轴同时停止")
+    gimbal.set_speed(yaw_velocity=0, pitch_velocity=0)
     time.sleep_ms(500)
 
-    # 读取状态
+    # ── 7. 读取最终状态 ──
+    yaw, pitch = gimbal.read_angles()
+    print(f"\n[step 7] 最终角度: Yaw={yaw:.1f}°, Pitch={pitch:.1f}°")
     status = gimbal.read_status()
-    print(f"  状态: {status}")
+    print(f"  电机状态: Yaw(en={status['yaw']['enabled']}, "
+          f"ok={status['yaw']['position_reached']}), "
+          f"Pitch(en={status['pitch']['enabled']}, "
+          f"ok={status['pitch']['position_reached']})")
 
-
-def demo_gimbal_sweep(gimbal: Gimbal):
-    """云台扫描演示——连续多点运动"""
-    print("\n=== 扫描演示 ===")
-
-    points = [
-        (0, 0),
-        (90, 30),
-        (90, -30),
-        (0, 0),
-        (-90, 30),
-        (-90, -30),
-        (0, 0),
-    ]
-
-    for i, (y, p) in enumerate(points):
-        print(f"  点 {i+1}: Yaw={y}°, Pitch={p}°")
-        gimbal.move_to(yaw=y, pitch=p, wait=True)
-        time.sleep_ms(300)
-
-    print("  扫描完成")
+    print("\n" + "=" * 50)
+    print("  速度模式测试完成")
+    print("  如果各步骤电机运动与预期一致，说明 set_speed 工作正常")
+    print("=" * 50)
 
 
 def main():
     print("=" * 45)
-    print("  二维云台控制")
+    print("  二维云台 — 速度模式测试")
     print(f"  设备: {device_id}")
     print(f"  UART: {device} (115200)")
     print(f"  Yaw:  ID=1, 减速比=10")
@@ -139,18 +146,15 @@ def main():
         pitch_ratio=5.0,
         default_velocity=500,
         default_acceleration=10,
-        yaw_min=-180,
-        yaw_max=180,
-        pitch_min=-90,
-        pitch_max=90,
+        yaw_min=-360,
+        yaw_max=360,
+        pitch_min=-360,
+        pitch_max=360,
     )
     gimbal = Gimbal(proto, config)
 
     try:
-        demo_gimbal_basic(gimbal)
-        time.sleep_ms(500)
-        demo_gimbal_sweep(gimbal)
-        print("\n=== 演示完成 ===")
+        demo_speed_test(gimbal)
 
     except StepperTimeoutError as e:
         print(f"\n[main] 通信超时: {e}")
@@ -168,6 +172,11 @@ def main():
         traceback.print_exc()
     finally:
         try:
+            gimbal.idle()
+            print("[main] 去使能电机")
+        except Exception:
+            pass
+        print("[main] 退出")
             gimbal.idle()
             print("[main] 去使能电机")
         except Exception:
