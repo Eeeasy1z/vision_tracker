@@ -25,7 +25,7 @@ class TrackerConfig:
     # ==================== 高分辨率模式 ====================
     # 开启后摄像头用高分辨率采集 → resize 到模型输入做 AI 检测。
     # 透视变换用高分辨率原图，检测更精准，但帧率会降低。
-    HIRES_MODE: bool = True
+    HIRES_MODE: bool = False
     HIGH_RES: int = 448            # 高分辨率采集尺寸（宽高相等）
 
     # ==================== 图像处理参数 ====================
@@ -34,14 +34,14 @@ class TrackerConfig:
     STD_FROM_WHITE_RECT: bool = True  # True=裁切 A4 白色内区域（更精准）
                                       # False=裁切整个 A4 黑框区域（稍快）
     STD_RES: list = None           # 标准正视图分辨率 [w, h]，见 __init__
-    FIND_CIRCLE: bool = True      # 是否用霍夫圆检测精确定位圆心
+    FIND_CIRCLE: bool = False      # 是否用霍夫圆检测精确定位圆心
                                    # A4 纸制作标准、圆心在正中央时无需开启
     CIRCLE_NUM_POINTS: int = 50    # 第三圆路径采样点数，越大越平滑（用于循迹）
 
     # ==================== 显示控制 ====================
     DRAW_ERR_LINE: bool = True     # 绘制圆心→画面中心的误差连线（~1ms）
     DRAW_ERR_MSG: bool = False     # 绘制误差数值+FPS（~7ms，较耗时）
-    DRAW_CIRCLE: bool = True       # 绘制第三圆路径点（较耗时，慎用）
+    DRAW_CIRCLE: bool = False       # 绘制第三圆路径点（较耗时，慎用）
     DRAW_RECT: bool = False        # 绘制 AI 检测框
 
     def __init__(self):

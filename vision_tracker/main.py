@@ -42,7 +42,7 @@ for _p in [_script_dir, _fallback_dir]:
 # ------------------------------------------------------------
 # 导入核心类（确保路径就绪后）
 # ------------------------------------------------------------
-from maix import display, app
+from maix import display, app, time
 from tracker import VisionTracker
 
 
@@ -53,9 +53,19 @@ def main():
     print(f"[main] 摄像头分辨率: {res[0]}x{res[1]}")
     print("[main] 开始追踪，按 Ctrl+C 退出")
 
+    _fps_timer = time.ticks_ms()
+    _frame_count = 0
+
     while not app.need_exit():
         result = tracker.process(debug=True)
         disp.show(result["img"])
+
+        _frame_count += 1
+        _now = time.ticks_ms()
+        if _now - _fps_timer >= 1000:
+            print(f"[main] FPS: {_frame_count}")
+            _frame_count = 0
+            _fps_timer = _now
 
         if result["updated"]:
             err = result["err"]
