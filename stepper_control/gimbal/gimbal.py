@@ -259,22 +259,41 @@ class Gimbal:
         pitch_velocity: Optional[int] = None,
         acceleration: Optional[int] = None,
     ):
-        """速度模式控制
+        """速度模式控制 — 多机同步
 
-        注：速度模式不支持多机同步，分别发送。
+        两轴同时开始变速（sync_flag=1 + sync_motion）。
+        速度为 0 的轴单独停止，速度为 None 的轴保持当前速度。
+
+        适合视觉伺服场景：每帧根据误差更新速度，两轴同步响应。
 
         Args:
-            yaw_velocity:   Yaw 轴速度 RPM，None=该轴不动
-            pitch_velocity: Pitch 轴速度 RPM，None=该轴不动
-            acceleration:   加速度 0~255
+            yaw_velocity:   Yaw 轴速度 RPM。正=CW, 负=CCW, 0=停止, None=不变
+            pitch_velocity: Pitch 轴速度 RPM。同上
+            acceleration:   加速度 0~255, None=使用默认值
         """
         acc = acceleration if acceleration is not None else self._cfg.default_acceleration
+        has_sync = False
+
         if yaw_velocity is not None:
-            dir_y = 0 if yaw_velocity >= 0 else 1
-            self._yaw.vel_control(dir_y, abs(yaw_velocity), acc)
+            if yaw_velocity == 0:
+                self._yaw.stop_now()
+            else:
+                dir_y = 0 if yaw_velocity > 0 else 1
+                self._yaw.vel_control(dir_y, abs(yaw_velocity), acc, sync=True)
+                has_sync = True
+
         if pitch_velocity is not None:
-            dir_p = 0 if pitch_velocity >= 0 else 1
-            self._pitch.vel_control(dir_p, abs(pitch_velocity), acc)
+            if pitch_velocity == 0:
+                self._pitch.stop_now()
+            else:
+                dir_p = 0 if pitch_velocity > 0 else 1
+                self._pitch.vel_control(dir_p, abs(pitch_velocity), acc, sync=True)
+                has_sync = True
+
+        # 有轴缓存了速度命令 → 触发同步启动
+        if has_sync:
+            broadcast_motor = StepperMotor(self._proto, addr=ADDR_BROADCAST)
+            broadcast_motor.sync_motion()
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # 归零 / 校准

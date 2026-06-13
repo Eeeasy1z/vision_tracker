@@ -232,6 +232,58 @@ class TestCommandBytes(unittest.TestCase):
                       "sync_motion 必须用广播地址 0x00")
 
 
+# ── 速度模式同步测试 ──────────────────────────────────────────────
+
+class TestSpeedModeSync(unittest.TestCase):
+    """验证 set_speed 使用多机同步"""
+
+    def test_set_speed_both_axes_sync(self):
+        """两轴同时变速: vel_control(sync=1) ×2 + sync_motion"""
+        g, uart, _ = _make_gimbal(0, 0)
+        uart.prep_acks([(1, 0xF6), (2, 0xF6), (1, 0xFF)])
+        g.set_speed(yaw_velocity=500, pitch_velocity=300)
+
+        all_bytes = b"".join(uart.writes)
+        # Yaw: 01 F6 00 01 F4 ... 01(sync)
+        self.assertIn(bytes([0x01, 0xF6, 0x00, 0x01, 0xF4]), all_bytes)
+        # Pitch: 02 F6 00 01 2C ... 01(sync)
+        self.assertIn(bytes([0x02, 0xF6, 0x00, 0x01, 0x2C]), all_bytes)
+        # sync_motion 广播
+        self.assertIn(bytes([0x00, 0xFF, 0x66, 0x6B]), all_bytes)
+
+    def test_set_speed_single_axis(self):
+        """单轴变速: 1个 sync + sync_motion"""
+        g, uart, _ = _make_gimbal(0, 0)
+        uart.prep_acks([(1, 0xF6), (1, 0xFF)])
+        g.set_speed(yaw_velocity=500)
+
+        all_bytes = b"".join(uart.writes)
+        self.assertIn(bytes([0x01, 0xF6, 0x00, 0x01, 0xF4]), all_bytes)
+        self.assertIn(bytes([0x00, 0xFF, 0x66, 0x6B]), all_bytes)
+
+    def test_set_speed_stop_no_sync(self):
+        """停止不需要同步"""
+        g, uart, _ = _make_gimbal(0, 0)
+        uart.prep_acks([(1, 0xFE), (2, 0xFE)])
+        g.set_speed(yaw_velocity=0, pitch_velocity=0)
+
+        all_bytes = b"".join(uart.writes)
+        self.assertIn(bytes([0x01, 0xFE, 0x98]), all_bytes, "应含 Yaw stop")
+        self.assertIn(bytes([0x02, 0xFE, 0x98]), all_bytes, "应含 Pitch stop")
+        self.assertNotIn(bytes([0xFF, 0x66]), all_bytes, "停止不应有 sync_motion")
+
+    def test_set_speed_one_stop_one_go(self):
+        """一轴停一轴转: 停的直接发 stop, 转的用 sync"""
+        g, uart, _ = _make_gimbal(0, 0)
+        uart.prep_acks([(1, 0xFE), (2, 0xF6), (1, 0xFF)])
+        g.set_speed(yaw_velocity=0, pitch_velocity=300)
+
+        all_bytes = b"".join(uart.writes)
+        self.assertIn(bytes([0x01, 0xFE, 0x98]), all_bytes, "Yaw 应 stop")
+        self.assertIn(bytes([0x02, 0xF6]), all_bytes, "Pitch 应 vel_control")
+        self.assertIn(bytes([0x00, 0xFF, 0x66]), all_bytes, "应有 sync_motion")
+
+
 # ── 配置 ──────────────────────────────────────────────────────────
 
 class TestConfig(unittest.TestCase):
