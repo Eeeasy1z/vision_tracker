@@ -59,12 +59,8 @@ def create_uart():
 def demo_speed_test(gimbal: Gimbal):
     """速度模式测试——验证 set_speed 能否正常控制两轴
 
-    流程（全程请观察电机运动是否与描述一致）:
-      1. 两轴同时 CW 慢速
-      2. 两轴同时加速
-      3. 两轴同时反转
-      4. 单轴运动（另一轴停止）
-      5. 停止
+    全程低速短时，避免线束打结。
+    各步骤间隔 1 秒以便观察。
     """
     print("\n" + "=" * 50)
     print("  速度模式测试")
@@ -77,44 +73,38 @@ def demo_speed_test(gimbal: Gimbal):
     time.sleep_ms(500)
 
     # ── 1. 两轴同时 CW 慢速 ──
-    print("\n[step 1] 两轴同时 CW 慢速 (Yaw=200, Pitch=100)...")
-    print("  预期: 两轴同时顺时针转动，Yaw 比 Pitch 快")
-    gimbal.set_speed(yaw_velocity=200, pitch_velocity=100)
-    time.sleep_ms(3000)  # 转 3 秒
+    print("\n[step 1] 两轴同时 CW 慢速 (Yaw=50, Pitch=30)...")
+    print("  预期: 两轴同时顺时针缓慢转动")
+    gimbal.set_speed(yaw_velocity=50, pitch_velocity=30)
+    time.sleep_ms(1000)
 
-    # ── 2. 两轴同时加速 ──
-    print("\n[step 2] 两轴同时加速 (Yaw=800, Pitch=400)...")
-    print("  预期: 两轴同时提速")
-    gimbal.set_speed(yaw_velocity=800, pitch_velocity=400)
-    time.sleep_ms(2000)
+    # ── 2. 两轴同时反转 ──
+    print("\n[step 2] 两轴同时反转 (Yaw=-50, Pitch=-30)...")
+    print("  预期: 两轴同时逆时针缓慢转动")
+    gimbal.set_speed(yaw_velocity=-50, pitch_velocity=-30)
+    time.sleep_ms(1000)
 
-    # ── 3. 两轴同时反转 ──
-    print("\n[step 3] 两轴同时反转 (Yaw=-500, Pitch=-200)...")
-    print("  预期: 两轴同时反向转动")
-    gimbal.set_speed(yaw_velocity=-500, pitch_velocity=-200)
-    time.sleep_ms(3000)
-
-    # ── 4. 一轴停一轴转 ──
-    print("\n[step 4] Yaw 停止，Pitch 继续 CW 慢速...")
+    # ── 3. 一轴停一轴转 ──
+    print("\n[step 3] Yaw 停止，Pitch 继续 CW...")
     print("  预期: Yaw 停，Pitch 独自正转")
-    gimbal.set_speed(yaw_velocity=0, pitch_velocity=200)
-    time.sleep_ms(2000)
+    gimbal.set_speed(yaw_velocity=0, pitch_velocity=30)
+    time.sleep_ms(1000)
 
-    # ── 5. 单轴运动 ──
-    print("\n[step 5] 仅 Yaw 快速 CW (Pitch=0)...")
-    print("  预期: 仅 Yaw 快速正转")
-    gimbal.set_speed(yaw_velocity=600, pitch_velocity=0)
-    time.sleep_ms(2000)
+    # ── 4. 单轴运动 ──
+    print("\n[step 4] 仅 Yaw CW (Pitch=0)...")
+    print("  预期: 仅 Yaw 正转")
+    gimbal.set_speed(yaw_velocity=50, pitch_velocity=0)
+    time.sleep_ms(1000)
 
-    # ── 6. 全部停止 ──
-    print("\n[step 6] 全部停止...")
+    # ── 5. 全部停止 ──
+    print("\n[step 5] 全部停止...")
     print("  预期: 两轴同时停止")
     gimbal.set_speed(yaw_velocity=0, pitch_velocity=0)
     time.sleep_ms(500)
 
-    # ── 7. 读取最终状态 ──
+    # ── 6. 读取最终状态 ──
     yaw, pitch = gimbal.read_angles()
-    print(f"\n[step 7] 最终角度: Yaw={yaw:.1f}°, Pitch={pitch:.1f}°")
+    print(f"\n[step 6] 最终角度: Yaw={yaw:.1f}°, Pitch={pitch:.1f}°")
     status = gimbal.read_status()
     print(f"  电机状态: Yaw(en={status['yaw']['enabled']}, "
           f"ok={status['yaw']['position_reached']}), "
@@ -123,7 +113,6 @@ def demo_speed_test(gimbal: Gimbal):
 
     print("\n" + "=" * 50)
     print("  速度模式测试完成")
-    print("  如果各步骤电机运动与预期一致，说明 set_speed 工作正常")
     print("=" * 50)
 
 
@@ -145,7 +134,7 @@ def main():
         yaw_ratio=10.0,
         pitch_ratio=5.0,
         default_velocity=500,
-        default_acceleration=10,
+        default_acceleration=5,
         yaw_min=-360,
         yaw_max=360,
         pitch_min=-360,
