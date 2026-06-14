@@ -64,6 +64,7 @@ class ServoConfig:
     invert_pitch: bool = True   # Pitch 方向取反
     enable: bool = True         # 总开关，False=纯视觉不动电机
     debug_log: bool = False     # 打印每帧速度命令到终端
+    show_fps: bool = True       # 打印 FPS 信息
 
     def __init__(
         self,
@@ -75,6 +76,7 @@ class ServoConfig:
         invert_pitch: bool = True,
         enable: bool = True,
         debug_log: bool = False,
+        show_fps: bool = True,
     ):
         self.kp_yaw = kp_yaw
         self.kp_pitch = kp_pitch
@@ -84,3 +86,4 @@ class ServoConfig:
         self.invert_pitch = invert_pitch
         self.enable = enable
         self.debug_log = debug_log
+        self.show_fps = show_fps

@@ -111,7 +111,8 @@ def main():
         _frame_count += 1
         _now = time.ticks_ms()
         if _now - _fps_timer >= 1000:
-            print(f"[main] FPS: {_frame_count}")
+            if SERVO_CFG.show_fps:
+                print(f"[main] FPS: {_frame_count}")
             _frame_count = 0
             _fps_timer = _now
 
