@@ -60,10 +60,11 @@ class VisualServo:
         self._gimbal.set_speed(yaw_velocity=yaw_cmd,
                                pitch_velocity=pitch_cmd)
 
-        # 打印时间戳与速度命令
-        t_ms = int(time.time() * 1000)
-        print(f"[{t_ms}] servo: yaw={yaw_cmd:4d}  pitch={pitch_cmd:4d}  "
-              f"err=({dx:+.0f}, {dy:+.0f})")
+        # 打印时间戳与速度命令（受 debug_log 控制）
+        if self._cfg.debug_log:
+            t_ms = int(time.time() * 1000)
+            print(f"[{t_ms}] servo: yaw={yaw_cmd:4d}  pitch={pitch_cmd:4d}  "
+                  f"err=({dx:+.0f}, {dy:+.0f})")
 
     def stop(self):
         """停止云台"""

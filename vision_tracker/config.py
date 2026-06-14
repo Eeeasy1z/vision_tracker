@@ -56,23 +56,25 @@ class ServoConfig:
     所有参数可以在运行时修改，实时生效。
     """
 
-    kp_yaw: float = 0.1        # Yaw 比例系数 (RPM/px)
-    kp_pitch: float = 0.1      # Pitch 比例系数 (RPM/px)
-    max_speed: int = 30         # 最大转速 (RPM，电机轴)
+    kp_yaw: float = 1.0        # Yaw 比例系数 (RPM/px)
+    kp_pitch: float = 0.5      # Pitch 比例系数 (RPM/px)
+    max_speed: int = 100         # 最大转速 (RPM，电机轴)
     dead_zone_px: int = 2       # 死区像素 (|err|<此值时速度为0)
     invert_yaw: bool = False    # Yaw 方向取反
-    invert_pitch: bool = False  # Pitch 方向取反
+    invert_pitch: bool = True   # Pitch 方向取反
     enable: bool = True         # 总开关，False=纯视觉不动电机
+    debug_log: bool = False     # 打印每帧速度命令到终端
 
     def __init__(
         self,
-        kp_yaw: float = 0.1,
-        kp_pitch: float = 0.1,
-        max_speed: int = 30,
+        kp_yaw: float = 1.0,
+        kp_pitch: float = 0.5,
+        max_speed: int = 100,
         dead_zone_px: int = 2,
         invert_yaw: bool = False,
-        invert_pitch: bool = False,
+        invert_pitch: bool = True,
         enable: bool = True,
+        debug_log: bool = False,
     ):
         self.kp_yaw = kp_yaw
         self.kp_pitch = kp_pitch
@@ -81,3 +83,4 @@ class ServoConfig:
         self.invert_yaw = invert_yaw
         self.invert_pitch = invert_pitch
         self.enable = enable
+        self.debug_log = debug_log
