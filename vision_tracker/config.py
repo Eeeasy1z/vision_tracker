@@ -72,8 +72,8 @@ class ServoConfig:
     kp_pitch: float = 0.5      # Pitch 比例系数 (RPM/px)
     ki_yaw: float = 0.0        # Yaw 积分系数
     ki_pitch: float = 0.0      # Pitch 积分系数
-    kd_yaw: float = 0.0        # Yaw 微分系数
-    kd_pitch: float = 0.0      # Pitch 微分系数
+    kd_yaw: float = 0.6        # Yaw 微分系数
+    kd_pitch: float = 0.3      # Pitch 微分系数
     max_speed: int = 100         # 最大输出转速 (RPM，电机轴)
     integral_limit: int = 500    # 积分限幅，防积分饱和（抗 windup）
     dead_zone_px: int = 2       # 死区像素 (|err|<此值 → error 视为 0)
