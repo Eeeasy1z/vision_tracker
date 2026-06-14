@@ -12,7 +12,7 @@ MaixVision IDE:
 
 文件结构:
     config.py              ← 视觉参数
-    tracker.py             ← VisionTracker 核心
+    tracking/              ← VisionTracker 核心
     zdt_stepper/           ← 步进电机驱动（移植）
     gimbal/                ← 云台控制（移植）
     servoing/              ← 视觉伺服 P 控制器
@@ -27,13 +27,13 @@ _fallback_dir = "/maixapp/vision_tracker"
 
 for _p in [_script_dir, _fallback_dir]:
     if _p not in sys.path and os.path.isdir(_p):
-        if os.path.isfile(os.path.join(_p, "tracker.py")):
+        if os.path.isfile(os.path.join(_p, "tracking", "tracker.py")):
             sys.path.insert(0, _p)
             break
 
 from maix import display, app, uart, pinmap, time, err, sys as maix_sys
 
-from tracker import VisionTracker
+from tracking import VisionTracker
 from config import TrackerConfig
 from servoing import VisualServo
 from config import ServoConfig

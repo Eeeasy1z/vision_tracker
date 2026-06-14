@@ -22,9 +22,8 @@ from maix import camera, image, nn, time
 import cv2
 import numpy as np
 import os
-import sys
 
-from config import TrackerConfig
+from ..config import TrackerConfig
 
 
 class VisionTracker:
