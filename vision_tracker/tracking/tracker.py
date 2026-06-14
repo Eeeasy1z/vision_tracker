@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 import os
 
-from ..config import TrackerConfig
+from config import TrackerConfig
 
 
 class VisionTracker:
