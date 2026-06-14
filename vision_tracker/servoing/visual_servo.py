@@ -10,6 +10,7 @@ err 来自 VisionTracker.process() 返回的像素误差 [dx, dy]。
 速度通过 Gimbal.set_speed() 以多机同步方式下发。
 """
 
+import time
 from config import ServoConfig
 
 
@@ -54,8 +55,15 @@ class VisualServo:
         pitch_speed = max(-self._cfg.max_speed,
                           min(self._cfg.max_speed, pitch_raw))
 
-        self._gimbal.set_speed(yaw_velocity=int(round(yaw_speed)),
-                               pitch_velocity=int(round(pitch_speed)))
+        yaw_cmd = int(round(yaw_speed))
+        pitch_cmd = int(round(pitch_speed))
+        self._gimbal.set_speed(yaw_velocity=yaw_cmd,
+                               pitch_velocity=pitch_cmd)
+
+        # 打印时间戳与速度命令
+        t = time.ticks_ms()
+        print(f"[{t}] servo: yaw={yaw_cmd:4d}  pitch={pitch_cmd:4d}  "
+              f"err=({dx:+.0f}, {dy:+.0f})")
 
     def stop(self):
         """停止云台"""
