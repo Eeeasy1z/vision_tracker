@@ -43,6 +43,7 @@ class TrackerConfig:
     DRAW_ERR_MSG: bool = False     # 绘制误差数值+FPS（~7ms，较耗时）
     DRAW_CIRCLE: bool = False       # 绘制第三圆路径点（较耗时，慎用）
     DRAW_RECT: bool = False        # 绘制 AI 检测框
+    show_fps: bool = True          # 打印 FPS 信息
 
     def __init__(self):
         if self.STD_RES is None:
@@ -63,8 +64,7 @@ class ServoConfig:
     invert_yaw: bool = False    # Yaw 方向取反
     invert_pitch: bool = True   # Pitch 方向取反
     enable: bool = True         # 总开关，False=纯视觉不动电机
-    debug_log: bool = False     # 打印每帧速度命令到终端
-    show_fps: bool = True       # 打印 FPS 信息
+    debug_log: bool = False     # 打印每帧伺服命令（含 err 和速度）到终端
 
     def __init__(
         self,
@@ -76,7 +76,6 @@ class ServoConfig:
         invert_pitch: bool = True,
         enable: bool = True,
         debug_log: bool = False,
-        show_fps: bool = True,
     ):
         self.kp_yaw = kp_yaw
         self.kp_pitch = kp_pitch
@@ -86,4 +85,3 @@ class ServoConfig:
         self.invert_pitch = invert_pitch
         self.enable = enable
         self.debug_log = debug_log
-        self.show_fps = show_fps

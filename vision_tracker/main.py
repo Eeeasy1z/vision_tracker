@@ -60,6 +60,9 @@ GIMBAL_CFG = GimbalConfig(
     pitch_min=-360, pitch_max=360,
 )
 
+# 追踪器参数
+TRACKER_CFG = TrackerConfig()
+
 # P 控制器（运行时可按需修改——修改 servoing/config.py 即可）
 SERVO_CFG = ServoConfig()
 
@@ -75,7 +78,7 @@ def main():
 
     # ── 初始化各模块 ──
     disp = display.Display()
-    tracker = VisionTracker()
+    tracker = VisionTracker(TRACKER_CFG)
     res = tracker.get_resolution()
     print(f"[main] 摄像头分辨率: {res[0]}x{res[1]}")
 
@@ -112,7 +115,7 @@ def main():
             _frame_count += 1
             _now = time.ticks_ms()
             if _now - _fps_timer >= 1000:
-                if SERVO_CFG.show_fps:
+                if TRACKER_CFG.show_fps:
                     print(f"[main] FPS: {_frame_count}")
                 _frame_count = 0
                 _fps_timer = _now
