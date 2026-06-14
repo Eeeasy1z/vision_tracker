@@ -52,25 +52,46 @@ class TrackerConfig:
 
 
 class ServoConfig:
-    """P 控制器参数
+    """PID 控制器参数
 
     所有参数可以在运行时修改，实时生效。
+
+    PID 公式（每轴独立）:
+        integral += error × dt
+        derivative = (error - prev_error) / dt
+        output = Kp×error + Ki×integral + Kd×derivative
+
+    使用建议:
+        纯 P:     Ki=Kd=0（默认）
+        PD:       Ki=0, Kd=0.1~0.5
+        PI:       Ki=0.01~0.1, Kd=0
+        完整 PID: 先调 P 到稳定 → 加 I 消静差 → 加 D 抑超调
     """
 
     kp_yaw: float = 1.0        # Yaw 比例系数 (RPM/px)
     kp_pitch: float = 0.5      # Pitch 比例系数 (RPM/px)
-    max_speed: int = 100         # 最大转速 (RPM，电机轴)
-    dead_zone_px: int = 2       # 死区像素 (|err|<此值时速度为0)
+    ki_yaw: float = 0.0        # Yaw 积分系数
+    ki_pitch: float = 0.0      # Pitch 积分系数
+    kd_yaw: float = 0.0        # Yaw 微分系数
+    kd_pitch: float = 0.0      # Pitch 微分系数
+    max_speed: int = 100         # 最大输出转速 (RPM，电机轴)
+    integral_limit: int = 500    # 积分限幅，防积分饱和（抗 windup）
+    dead_zone_px: int = 2       # 死区像素 (|err|<此值 → error 视为 0)
     invert_yaw: bool = False    # Yaw 方向取反
     invert_pitch: bool = True   # Pitch 方向取反
     enable: bool = True         # 总开关，False=纯视觉不动电机
-    debug_log: bool = False     # 打印每帧伺服命令（含 err 和速度）到终端
+    debug_log: bool = False     # 打印每帧 PID 命令到终端
 
     def __init__(
         self,
         kp_yaw: float = 1.0,
         kp_pitch: float = 0.5,
+        ki_yaw: float = 0.0,
+        ki_pitch: float = 0.0,
+        kd_yaw: float = 0.0,
+        kd_pitch: float = 0.0,
         max_speed: int = 100,
+        integral_limit: int = 500,
         dead_zone_px: int = 2,
         invert_yaw: bool = False,
         invert_pitch: bool = True,
@@ -79,7 +100,12 @@ class ServoConfig:
     ):
         self.kp_yaw = kp_yaw
         self.kp_pitch = kp_pitch
+        self.ki_yaw = ki_yaw
+        self.ki_pitch = ki_pitch
+        self.kd_yaw = kd_yaw
+        self.kd_pitch = kd_pitch
         self.max_speed = max_speed
+        self.integral_limit = integral_limit
         self.dead_zone_px = dead_zone_px
         self.invert_yaw = invert_yaw
         self.invert_pitch = invert_pitch
