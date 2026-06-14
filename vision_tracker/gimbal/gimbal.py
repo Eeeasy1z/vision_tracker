@@ -262,7 +262,8 @@ class Gimbal:
         """速度模式控制 — 多机同步
 
         两轴同时开始变速（sync_flag=1 + sync_motion）。
-        速度为 0 的轴单独停止，速度为 None 的轴保持当前速度。
+        速度为 0 的轴也通过同步机制发送零速命令，保证两轴同步响应。
+        速度为 None 的轴保持当前速度不变。
 
         适合视觉伺服场景：每帧根据误差更新速度，两轴同步响应。
 
@@ -275,20 +276,15 @@ class Gimbal:
         has_sync = False
 
         if yaw_velocity is not None:
-            if yaw_velocity == 0:
-                self._yaw.stop_now()
-            else:
-                dir_y = 0 if yaw_velocity > 0 else 1
-                self._yaw.vel_control(dir_y, abs(yaw_velocity), acc, sync=True)
-                has_sync = True
+            # 速度为 0 也走同步机制，避免一轴立即停止而另一轴延迟启动
+            dir_y = 0 if yaw_velocity >= 0 else 1
+            self._yaw.vel_control(dir_y, abs(yaw_velocity), acc, sync=True)
+            has_sync = True
 
         if pitch_velocity is not None:
-            if pitch_velocity == 0:
-                self._pitch.stop_now()
-            else:
-                dir_p = 0 if pitch_velocity > 0 else 1
-                self._pitch.vel_control(dir_p, abs(pitch_velocity), acc, sync=True)
-                has_sync = True
+            dir_p = 0 if pitch_velocity >= 0 else 1
+            self._pitch.vel_control(dir_p, abs(pitch_velocity), acc, sync=True)
+            has_sync = True
 
         # 有轴缓存了速度命令 → 触发同步启动
         if has_sync:

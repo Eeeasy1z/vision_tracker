@@ -93,33 +93,41 @@ def main():
           f"max_speed={SERVO_CFG.max_speed}, "
           f"dead_zone={SERVO_CFG.dead_zone_px}px")
 
-    _fps_timer = time.ticks_ms()
-    _frame_count = 0
+    try:
+        _fps_timer = time.ticks_ms()
+        _frame_count = 0
 
-    while not app.need_exit():
-        # 1. 视觉处理
-        result = tracker.process(debug=True)
+        while not app.need_exit():
+            # 1. 视觉处理
+            result = tracker.process(debug=True)
 
-        # 2. P 伺服控制
-        if result["updated"]:
-            servo.update(result["err"])
+            # 2. P 伺服控制
+            if result["updated"]:
+                servo.update(result["err"])
 
-        # 3. 显示
-        disp.show(result["img"])
+            # 3. 显示
+            disp.show(result["img"])
 
-        # 4. FPS
-        _frame_count += 1
-        _now = time.ticks_ms()
-        if _now - _fps_timer >= 1000:
-            if SERVO_CFG.show_fps:
-                print(f"[main] FPS: {_frame_count}")
-            _frame_count = 0
-            _fps_timer = _now
-
-    # ── 退出清理 ──
-    servo.stop()
-    gimbal.idle()
-    print("[main] 退出")
+            # 4. FPS
+            _frame_count += 1
+            _now = time.ticks_ms()
+            if _now - _fps_timer >= 1000:
+                if SERVO_CFG.show_fps:
+                    print(f"[main] FPS: {_frame_count}")
+                _frame_count = 0
+                _fps_timer = _now
+    finally:
+        # 确保任何退出路径都停止电机，防止失控
+        print("[main] 停止电机...")
+        try:
+            servo.stop()
+        except Exception:
+            pass
+        try:
+            gimbal.idle()
+        except Exception:
+            pass
+        print("[main] 退出")
 
 
 if __name__ == "__main__":
