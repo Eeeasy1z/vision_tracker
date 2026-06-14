@@ -61,8 +61,8 @@ class VisualServo:
                                pitch_velocity=pitch_cmd)
 
         # 打印时间戳与速度命令
-        t = time.ticks_ms()
-        print(f"[{t}] servo: yaw={yaw_cmd:4d}  pitch={pitch_cmd:4d}  "
+        t_ms = int(time.time() * 1000)
+        print(f"[{t_ms}] servo: yaw={yaw_cmd:4d}  pitch={pitch_cmd:4d}  "
               f"err=({dx:+.0f}, {dy:+.0f})")
 
     def stop(self):
